@@ -7,6 +7,10 @@
 
 ## [Unreleased]
 
+### Dictation and agents
+
+- **Claude Code MCP setup.** The command in Settings → MCP and the setup guides now passes the server URL as a positional argument, so Claude Code can register Voicebox. ([#1236](https://github.com/jamiepine/voicebox/issues/1236))
+
 ### Linux
 
 - **ROCm setup works on Linux AMD systems.** Docker ROCm builds now keep PyTorch
