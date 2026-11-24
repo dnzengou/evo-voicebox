@@ -7,6 +7,10 @@
 
 ## [Unreleased]
 
+### Fixes
+
+- **Microphone access can be recovered after denying the permission prompt.** Voice profile recording, captures and dictation now detect a blocked microphone and open one shared dialog that explains how to re-enable it, with a Try again button and, on Windows and macOS, an Open privacy settings button that jumps to the OS microphone pane. On Windows the app also grants its own origin up front, so WebView2 no longer remembers an accidental "Block" forever and only the Windows privacy toggle can still deny access. ([#1267](https://github.com/jamiepine/voicebox/issues/1267))
+
 ### Linux
 
 - **ROCm setup works on Linux AMD systems.** Docker ROCm builds now keep PyTorch

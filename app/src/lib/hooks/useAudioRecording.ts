@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import i18n from '@/i18n';
+import { isMicrophoneDenied, reportMicrophoneBlocked } from '@/lib/hooks/useMicrophonePermission';
 import { usePlatform } from '@/platform/PlatformContext';
 import { convertToWav } from '@/lib/utils/audio';
 
@@ -335,10 +337,6 @@ export function useAudioRecording({
           }
         }, 100);
       } catch (err) {
-        const errorMessage =
-          err instanceof Error
-            ? err.message
-            : 'Failed to access microphone. Please check permissions.';
         // A fresh (non-warm) stream opened before the failure must be released
         // so the mic doesn't stay lit; a warm stream is reusable, so it's kept.
         if (!keepWarm) {
@@ -350,8 +348,20 @@ export function useAudioRecording({
         startingRef.current = false;
         finishingRef.current = false;
         pendingStopRef.current = false;
-        setError(errorMessage);
         setRecording(false);
+        // Detect a denied/blocked microphone permission and route it to
+        // the shared recovery dialog instead of the generic error surface
+        // — users can re-grant without restarting the app.
+        if (await isMicrophoneDenied(err)) {
+          reportMicrophoneBlocked(platform.metadata.isTauri);
+          setError(i18n.t('microphonePermission.blockedError'));
+          return;
+        }
+        const errorMessage =
+          err instanceof Error
+            ? err.message
+            : 'Failed to access microphone. Please check permissions.';
+        setError(errorMessage);
       }
     },
     [
@@ -361,6 +371,7 @@ export function useAudioRecording({
       keepWarm,
       releaseWarmStream,
       setRecording,
+      platform.metadata.isTauri,
     ],
   );
 
