@@ -7,6 +7,10 @@
 
 ## [Unreleased]
 
+### Dictation and agents
+
+- **The MCP stdio shim keeps non-ASCII text intact on Windows.** `voicebox-mcp` read and wrote JSON-RPC through the Windows ANSI code page, so `ação` sent by a stdio MCP client was stored and spoken as `aÃ§Ã£o`. The shim now switches stdin and stdout to UTF-8 before it reads the first message; the PyInstaller build ignores `PYTHONUTF8`, so this had to happen in code. — @Ha1baraA11 ([#1223](https://github.com/jamiepine/voicebox/pull/1223); fixes [#1221](https://github.com/jamiepine/voicebox/issues/1221))
+
 ### Linux
 
 - **ROCm setup works on Linux AMD systems.** Docker ROCm builds now keep PyTorch
