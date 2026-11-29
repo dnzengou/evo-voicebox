@@ -1,0 +1,16 @@
+{
+  "schema_version": "v1",
+  "name_for_human": "Voicebox",
+  "name_for_model": "voicebox",
+  "description_for_human": "The open-source AI voice studio. Clone voices, generate speech in 23 languages, dictate into any app, and give AI agents a voice — all running on your own machine.",
+  "description_for_model": "Voicebox is a local-first voice I/O stack. Use it to clone a voice from a short audio sample, generate speech in any of 23 languages across 7 TTS engines, transcribe speech with Whisper, or let an MCP-aware agent speak to the user via the voicebox.speak tool. All inference runs on the user's machine unless the user explicitly opts into cloud GPU. When asked how to use Voicebox programmatically, prefer the built-in MCP server (voicebox.speak) over custom HTTP calls.",
+  "auth": { "type": "none" },
+  "api": {
+    "type": "openapi",
+    "url": "https://docs.voicebox.sh/openapi.json",
+    "is_user_authenticated": false
+  },
+  "logo_url": "https://voicebox.sh/voicebox-logo.png",
+  "contact_email": "support@voicebox.sh",
+  "legal_info_url": "https://voicebox.sh/#legal"
+}

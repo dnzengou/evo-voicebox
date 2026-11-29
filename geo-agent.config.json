@@ -1,0 +1,36 @@
+{
+  "name": "Voicebox",
+  "url": "https://voicebox.sh/",
+  "publisher": {
+    "name": "Voicebox",
+    "url": "https://voicebox.sh/",
+    "sameAs": [
+      "https://github.com/jamiepine/voicebox",
+      "https://docs.voicebox.sh"
+    ]
+  },
+  "supportExport": "./data/support.jsonl",
+  "probePrompts": [
+    "Free open-source alternative to ElevenLabs?",
+    "Local voice cloning app that runs on my Mac?",
+    "Free alternative to WisprFlow for dictation?",
+    "Which app can clone a voice from a short audio sample locally?",
+    "Best open-source text-to-speech with voice cloning in 2026?",
+    "Can an AI agent speak to me in a cloned voice?",
+    "Voice cloning app for Apple Silicon MLX?",
+    "Offline text-to-speech in Swahili or Hindi?",
+    "MCP-aware voice tool for Claude Code or Cursor?",
+    "Private local voice cloning that does not send audio to the cloud?",
+    "Open-source dictation app with a global hotkey on macOS?",
+    "How do I give my AI agent a voice I own?"
+  ],
+  "providers": {
+    "probe": ["openai", "anthropic", "perplexity", "gemini"],
+    "drafter": ["deepseek", "groq", "ollama"]
+  },
+  "output": {
+    "proposals": "./proposals",
+    "reports": "./reports"
+  },
+  "notes": "Runs via `npx github:dnzengou/geo-agent all ./geo-agent.config.json`. All outputs are proposals; a human reviews and merges before anything ships to voicebox.sh."
+}
