@@ -391,18 +391,28 @@ class LLMGenerateResponse(BaseModel):
     model_size: str
 
 
-# ── Profile personality endpoint ──────────────────────────────────────
-# The sole standalone personality endpoint is ``/profiles/{id}/compose``,
-# which produces a fresh in-character utterance the UI drops into the
-# generate textarea. Rewrite is now reached via ``/generate`` with
-# ``personality=true``.
+# ── Profile personality endpoints ─────────────────────────────────────
+# Compose (``/profiles/{id}/compose``) produces a fresh in-character
+# utterance; Respond (``/profiles/{id}/respond``) replies to user text
+# in-character, optionally grounded in a context snippet. Rewrite is
+# reached via ``/generate`` with ``personality=true``.
 
 
 class PersonalityTextResponse(BaseModel):
-    """Response returned by the ``/profiles/{id}/compose`` endpoint."""
+    """Response returned by the compose and respond endpoints."""
 
     text: str
     model_size: str
+
+
+class PersonalityRespondRequest(BaseModel):
+    """Request body for ``/profiles/{id}/respond``."""
+
+    text: str
+    """What the user said. Typically a Whisper transcription of the mic."""
+    context: str | None = None
+    """Optional reference material to ground the reply in — a knowledge-base entry, a prior turn, a retrieved document. Soft guidance, not a script."""
+    model_size: str | None = None
 
 
 class ModelReadiness(BaseModel):
