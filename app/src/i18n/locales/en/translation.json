@@ -713,6 +713,14 @@
       "failedTitle": "Compose failed",
       "failedDescription": "Could not generate text from this personality."
     },
+    "respond": {
+      "tooltip": "Respond in character",
+      "ariaLabel": "Reply to the text as the character",
+      "emptyTitle": "Nothing to respond to",
+      "emptyDescription": "Type or dictate something first, then press Respond.",
+      "failedTitle": "Respond failed",
+      "failedDescription": "Could not generate a reply from this personality."
+    },
     "persona": {
       "tooltipActive": "Speaking in character",
       "tooltipInactive": "Speak in character",
