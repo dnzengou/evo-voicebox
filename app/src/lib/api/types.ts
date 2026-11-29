@@ -1,10 +1,19 @@
 // API Types matching backend Pydantic models
 import type { LanguageCode } from '@/lib/constants/languages';
 
+export type VoiceType = 'cloned' | 'preset' | 'designed';
+
 export interface VoiceProfileCreate {
   name: string;
   description?: string;
   language: LanguageCode;
+  voice_type?: VoiceType;
+  preset_engine?: string;
+  preset_voice_id?: string;
+  design_prompt?: string;
+  default_engine?: string;
+  /** Free-form character prompt used by compose and the `/generate` personality-rewrite path. */
+  personality?: string;
 }
 
 export interface VoiceProfileResponse {
@@ -13,8 +22,30 @@ export interface VoiceProfileResponse {
   description?: string;
   language: string;
   avatar_path?: string;
+  effects_chain?: EffectConfig[];
+  voice_type: VoiceType;
+  preset_engine?: string;
+  preset_voice_id?: string;
+  design_prompt?: string;
+  default_engine?: string;
+  personality?: string | null;
+  generation_count: number;
+  sample_count: number;
   created_at: string;
   updated_at: string;
+}
+
+/** Response returned by /profiles/{id}/compose. */
+export interface PersonalityTextResponse {
+  text: string;
+  model_size: string;
+}
+
+export interface PresetVoice {
+  voice_id: string;
+  name: string;
+  gender: 'male' | 'female';
+  language: string;
 }
 
 export interface ProfileSampleCreate {
@@ -28,14 +59,44 @@ export interface ProfileSampleResponse {
   reference_text: string;
 }
 
+export interface EffectConfig {
+  type: string;
+  enabled: boolean;
+  params: Record<string, number>;
+}
+
 export interface GenerationRequest {
   profile_id: string;
   text: string;
   language: LanguageCode;
   seed?: number;
-  model_size?: '1.7B' | '0.6B';
-  engine?: 'qwen' | 'luxtts' | 'chatterbox';
+  model_size?: '1.7B' | '0.6B' | '1B' | '3B';
+  engine?:
+    | 'qwen'
+    | 'qwen_custom_voice'
+    | 'luxtts'
+    | 'chatterbox'
+    | 'chatterbox_turbo'
+    | 'tada'
+    | 'kokoro';
   instruct?: string;
+  /** When true and the profile has a personality prompt, input text is rewritten in-character before TTS. */
+  personality?: boolean;
+  max_chunk_chars?: number;
+  crossfade_ms?: number;
+  normalize?: boolean;
+  effects_chain?: EffectConfig[];
+}
+
+export interface GenerationVersionResponse {
+  id: string;
+  generation_id: string;
+  label: string;
+  audio_path: string;
+  effects_chain?: EffectConfig[];
+  source_version_id?: string;
+  is_default: boolean;
+  created_at: string;
 }
 
 export interface GenerationResponse {
@@ -43,10 +104,18 @@ export interface GenerationResponse {
   profile_id: string;
   text: string;
   language: string;
-  audio_path: string;
-  duration: number;
+  audio_path?: string;
+  duration?: number;
   seed?: number;
+  instruct?: string;
+  engine?: string;
+  model_size?: string;
+  status: 'loading_model' | 'generating' | 'completed' | 'failed';
+  error?: string;
+  is_favorited?: boolean;
   created_at: string;
+  versions?: GenerationVersionResponse[];
+  active_version_id?: string;
 }
 
 export interface HistoryQuery {
@@ -58,6 +127,8 @@ export interface HistoryQuery {
 
 export interface HistoryResponse extends GenerationResponse {
   profile_name: string;
+  versions?: GenerationVersionResponse[];
+  active_version_id?: string;
 }
 
 export interface HistoryListResponse {
@@ -65,8 +136,127 @@ export interface HistoryListResponse {
   total: number;
 }
 
+export type WhisperModelSize = 'base' | 'small' | 'medium' | 'large' | 'turbo';
+
+export type Qwen3ModelSize = '0.6B' | '1.7B' | '4B';
+
+export type CaptureSource = 'dictation' | 'recording' | 'file';
+
+/**
+ * Snapshot of the accessibility-focused UI element at chord-start. Emitted
+ * from Rust as part of the ``dictate:start`` payload so the frontend can
+ * pass it back to ``paste_final_text`` once the final text is ready.
+ */
+export interface FocusSnapshot {
+  pid: number;
+  bundle_id: string | null;
+  role: string | null;
+}
+
+export interface RefinementFlags {
+  smart_cleanup: boolean;
+  self_correction: boolean;
+  preserve_technical: boolean;
+}
+
+export interface CaptureResponse {
+  id: string;
+  audio_path: string;
+  source: CaptureSource;
+  language?: string | null;
+  duration_ms?: number | null;
+  transcript_raw: string;
+  transcript_refined?: string | null;
+  stt_model?: string | null;
+  llm_model?: string | null;
+  refinement_flags?: RefinementFlags | null;
+  created_at: string;
+}
+
+export interface CaptureListResponse {
+  items: CaptureResponse[];
+  total: number;
+}
+
+/**
+ * Response of ``POST /captures``. Adds ``auto_refine`` and ``allow_auto_paste``
+ * — the server's current settings captured at request time — so the client
+ * can decide whether to chain a refine call and whether to fire the
+ * synthetic-paste pipeline without relying on its own (possibly stale) copy
+ * of capture_settings.
+ */
+export interface CaptureCreateResponse extends CaptureResponse {
+  auto_refine: boolean;
+  allow_auto_paste: boolean;
+}
+
+export interface CaptureRefineRequest {
+  flags?: RefinementFlags;
+  model_size?: Qwen3ModelSize;
+}
+
+export interface CaptureRetranscribeRequest {
+  model?: WhisperModelSize;
+  language?: LanguageCode;
+}
+
+export interface CaptureSettings {
+  stt_model: WhisperModelSize;
+  language: string;
+  auto_refine: boolean;
+  llm_model: Qwen3ModelSize;
+  smart_cleanup: boolean;
+  self_correction: boolean;
+  preserve_technical: boolean;
+  allow_auto_paste: boolean;
+  default_playback_voice_id: string | null;
+  /** Whether the global keyboard hotkey is armed. Off by default — turning
+   *  this on triggers the macOS Input Monitoring TCC prompt. */
+  hotkey_enabled: boolean;
+  /** Hold the mic open while dictation is enabled so push-to-talk doesn't clip
+   *  the first words. Off by default — when on, the OS mic indicator stays lit
+   *  the whole time dictation is enabled. */
+  keep_mic_warm: boolean;
+  /** keytap key names. Defaults are platform-specific right-hand modifiers. */
+  chord_push_to_talk_keys: string[];
+  /** keytap key names. Toggle adds Space to the platform-specific PTT chord. */
+  chord_toggle_to_talk_keys: string[];
+}
+
+export type CaptureSettingsUpdate = Partial<CaptureSettings>;
+
+/**
+ * One row in the dictation readiness checklist. ``model_name`` is the
+ * canonical id understood by ``POST /models/download`` so the UI can wire a
+ * one-click "Download" button without a second lookup.
+ */
+export interface ModelReadiness {
+  ready: boolean;
+  model_name: string;
+  display_name: string;
+  size: string;
+  size_mb?: number | null;
+}
+
+/** Backend half of the dictation readiness check. The frontend combines this
+ *  with TCC permission state into the full checklist used by useDictationReadiness. */
+export interface CaptureReadinessResponse {
+  stt: ModelReadiness;
+  llm: ModelReadiness;
+}
+
+export interface GenerationSettings {
+  max_chunk_chars: number;
+  crossfade_ms: number;
+  normalize_audio: boolean;
+  autoplay_on_generate: boolean;
+}
+
+export type GenerationSettingsUpdate = Partial<GenerationSettings>;
+
 export interface TranscriptionRequest {
   language?: LanguageCode;
+  model?: WhisperModelSize;
 }
 
 export interface TranscriptionResponse {
@@ -83,7 +273,8 @@ export interface HealthResponse {
   gpu_type?: string;
   vram_used_mb?: number;
   backend_type?: string;
-  backend_variant?: string; // "cpu" or "cuda"
+  backend_variant?: string; // "cpu", "cuda", or "rocm"
+  supports_rocm?: boolean; // AMD GPU on Windows — the ROCm backend is applicable
 }
 
 export interface CudaDownloadProgress {
@@ -103,6 +294,26 @@ export interface CudaStatus {
   binary_path?: string;
   downloading: boolean; // Download in progress
   download_progress?: CudaDownloadProgress;
+}
+
+export interface RocmDownloadProgress {
+  model_name: string;
+  current: number;
+  total: number;
+  progress: number;
+  filename?: string;
+  status: 'downloading' | 'extracting' | 'complete' | 'error';
+  timestamp: string;
+  error?: string;
+}
+
+export interface RocmStatus {
+  available: boolean; // ROCm binary exists on disk
+  active: boolean; // Currently running the ROCm binary
+  binary_path?: string;
+  rocm_libs_version?: string;
+  downloading: boolean; // Download in progress
+  download_progress?: RocmDownloadProgress;
 }
 
 export interface ModelProgress {
@@ -191,6 +402,7 @@ export interface StoryItemDetail {
   id: string;
   story_id: string;
   generation_id: string;
+  version_id?: string;
   start_time_ms: number;
   track: number;
   trim_start_ms: number;
@@ -204,7 +416,19 @@ export interface StoryItemDetail {
   duration: number;
   seed?: number;
   instruct?: string;
+  engine?: string;
+  volume: number;
   generation_created_at: string;
+  versions?: GenerationVersionResponse[];
+  active_version_id?: string;
+}
+
+export interface StoryItemVolumeUpdate {
+  volume: number;
+}
+
+export interface StoryItemVersionUpdate {
+  version_id: string | null;
 }
 
 export interface StoryDetailResponse {
@@ -247,4 +471,93 @@ export interface StoryItemTrim {
 
 export interface StoryItemSplit {
   split_time_ms: number;
+}
+
+// Effects
+
+export interface EffectPresetResponse {
+  id: string;
+  name: string;
+  description?: string;
+  effects_chain: EffectConfig[];
+  is_builtin: boolean;
+  created_at: string;
+}
+
+export interface EffectPresetCreate {
+  name: string;
+  description?: string;
+  effects_chain: EffectConfig[];
+}
+
+export interface EffectPresetUpdate {
+  name?: string;
+  description?: string;
+  effects_chain?: EffectConfig[];
+}
+
+export interface AvailableEffectParam {
+  default: number;
+  min: number;
+  max: number;
+  step: number;
+  description: string;
+}
+
+export interface AvailableEffect {
+  type: string;
+  label: string;
+  description: string;
+  params: Record<string, AvailableEffectParam>;
+}
+
+export interface AvailableEffectsResponse {
+  effects: AvailableEffect[];
+}
+
+export interface ApplyEffectsRequest {
+  effects_chain: EffectConfig[];
+  source_version_id?: string;
+  label?: string;
+  set_as_default?: boolean;
+}
+
+/* ─── MCP ─────────────────────────────────────────────────────────────── */
+
+export interface MCPClientBinding {
+  client_id: string;
+  label: string | null;
+  profile_id: string | null;
+  default_engine: string | null;
+  default_personality: boolean;
+  last_seen_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface MCPClientBindingUpsert {
+  client_id: string;
+  label?: string | null;
+  profile_id?: string | null;
+  default_engine?: string | null;
+  default_personality?: boolean;
+}
+
+export interface MCPClientBindingListResponse {
+  items: MCPClientBinding[];
+}
+
+/* ─── Cloud (backup & sync) ───────────────────────────────────────────── */
+
+export interface CloudLoginStartResponse {
+  authorize_url: string;
+}
+
+export interface CloudStatus {
+  connected: boolean;
+  device_name: string | null;
+  account_user_id: string | null;
+  key_prefix: string | null;
+  connected_at: string | null;
+  dashboard_url: string;
 }
