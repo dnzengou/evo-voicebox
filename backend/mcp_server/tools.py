@@ -18,7 +18,11 @@ from fastmcp import FastMCP
 
 from .. import models
 from ..database import get_db
-from ..services import captures as captures_service, profiles as profiles_service
+from ..services import (
+    captures as captures_service,
+    personality as personality_service,
+    profiles as profiles_service,
+)
 from . import events as mcp_events
 from .context import current_client_id, request_is_loopback
 from .resolve import resolve_profile
@@ -218,6 +222,89 @@ def register_tools(mcp: FastMCP) -> None:
                     }
                     for p in profiles
                 ]
+            }
+        finally:
+            db.close()
+
+    # ── Persona text tools ────────────────────────────────────────────
+    # Agents that already have a voice profile can go from "I want to
+    # reply to this user" to "these are the words I'll say" without a
+    # second LLM call out of band. Pair with voicebox.speak to produce
+    # audio.
+
+    @mcp.tool(
+        name="voicebox.compose",
+        description=(
+            "Produce a fresh in-character utterance from the profile's "
+            "personality prompt. Returns only text; feed the `text` back "
+            "into voicebox.speak to produce audio. Useful when an agent "
+            "wants a line in a specific character without writing one."
+        ),
+    )
+    async def voicebox_compose(profile: str | None = None) -> dict[str, Any]:
+        db = next(get_db())
+        try:
+            client_id = current_client_id.get()
+            vp = resolve_profile(profile, client_id, db)
+            if vp is None:
+                raise ValueError(
+                    "No voice profile resolved. Pass `profile=` or set a "
+                    "default voice in Voicebox → Settings → MCP."
+                )
+            try:
+                result = await personality_service.compose_as_profile(
+                    vp.personality
+                )
+            except ValueError as exc:
+                raise ValueError(str(exc)) from exc
+            return {
+                "profile_id": vp.id,
+                "profile_name": vp.name,
+                "text": result.text,
+                "model_size": result.model_size,
+            }
+        finally:
+            db.close()
+
+    @mcp.tool(
+        name="voicebox.respond",
+        description=(
+            "Reply to the user's text as the profile's character — "
+            "conversational, not a restatement. Optional `context` grounds "
+            "the reply in reference material (a knowledge-base entry, a "
+            "prior turn, a retrieved document). Returns only text; feed "
+            "the `text` back into voicebox.speak to produce audio."
+        ),
+    )
+    async def voicebox_respond(
+        text: str,
+        profile: str | None = None,
+        context: str | None = None,
+    ) -> dict[str, Any]:
+        if not text or not text.strip():
+            raise ValueError("`text` must be non-empty.")
+        db = next(get_db())
+        try:
+            client_id = current_client_id.get()
+            vp = resolve_profile(profile, client_id, db)
+            if vp is None:
+                raise ValueError(
+                    "No voice profile resolved. Pass `profile=` or set a "
+                    "default voice in Voicebox → Settings → MCP."
+                )
+            try:
+                result = await personality_service.respond_as_profile(
+                    vp.personality,
+                    user_text=text,
+                    context=context,
+                )
+            except ValueError as exc:
+                raise ValueError(str(exc)) from exc
+            return {
+                "profile_id": vp.id,
+                "profile_name": vp.name,
+                "text": result.text,
+                "model_size": result.model_size,
             }
         finally:
             db.close()
