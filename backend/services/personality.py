@@ -42,6 +42,17 @@ _COMPOSE_TASK = """Task: Produce one short utterance — one or two sentences at
 _REWRITE_TASK = """Task: The user's next message is a piece of text. Restate every idea in it using your character's voice — keep the meaning, change the wording. Do not add new ideas, do not drop any, do not reply to the text. Output only the restated version."""
 
 
+_RESPOND_TASK = """Task: The user's next message is something they just said to you. Reply as your character would — one or two sentences, conversational, in your own voice. Do not restate what the user said; respond to it. If the user asked a question, answer it in character; if they made a statement, react to it."""
+
+
+_RESPOND_TASK_WITH_CONTEXT = """Task: The user's next message is something they just said to you. Reply as your character would — one or two sentences, conversational, in your own voice. Do not restate what the user said; respond to it. If the user asked a question, answer it in character; if they made a statement, react to it.
+
+Ground your reply in the following reference material when it is relevant. Do not quote it verbatim — rephrase in character. If it does not apply, ignore it.
+
+Reference:
+{context}"""
+
+
 @dataclass
 class PersonalityResult:
     """What the three service functions return."""
@@ -114,6 +125,49 @@ async def rewrite_as_profile(
         system=system_prompt,
         max_tokens=1024,
         temperature=0.3,
+        model_size=resolved_size,
+    )
+    return PersonalityResult(text=output.strip(), model_size=resolved_size)
+
+
+async def respond_as_profile(
+    personality: str | None,
+    user_text: str,
+    context: str | None = None,
+    model_size: str | None = None,
+) -> PersonalityResult:
+    """Reply to the user's text in-character.
+
+    Unlike :func:`rewrite_as_profile`, this does not restate the user's
+    words — it answers them. Pairs naturally with transcribed speech
+    input to give any voice profile a conversational turn: dictation
+    → respond → TTS in the profile's cloned voice.
+
+    When ``context`` is provided, the reply is softly grounded in that
+    material (a knowledge-base entry, retrieved document, prior turn,
+    etc.). The character still speaks in-voice; the context is reference,
+    not a script.
+    """
+    character = _require_personality(personality)
+    cleaned = collapse_repetitive_artifacts(user_text)
+    if not cleaned.strip():
+        raise ValueError("Respond needs non-empty text to reply to.")
+
+    backend = llm_service.get_llm_model()
+    resolved_size = model_size or backend.model_size
+
+    grounding = (context or "").strip()
+    if grounding:
+        task = _RESPOND_TASK_WITH_CONTEXT.format(context=grounding)
+    else:
+        task = _RESPOND_TASK
+
+    system_prompt = _build_system_prompt(character, task)
+    output = await backend.generate(
+        prompt=cleaned,
+        system=system_prompt,
+        max_tokens=512,
+        temperature=0.7,
         model_size=resolved_size,
     )
     return PersonalityResult(text=output.strip(), model_size=resolved_size)

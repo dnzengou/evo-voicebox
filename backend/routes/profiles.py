@@ -363,12 +363,14 @@ async def update_profile_effects(
     return _profile_to_response(profile)
 
 
-# ── Personality endpoint ──────────────────────────────────────────────
-# Only ``/profiles/{id}/compose`` remains — the UI's compose button
-# produces a fresh in-character utterance the user can edit before
-# speaking. Rewrite now happens inside ``/generate`` (and ``/speak``)
-# when ``personality=true``; there is no standalone rewrite/respond/speak
-# endpoint.
+# ── Personality endpoints ─────────────────────────────────────────────
+# ``/profiles/{id}/compose`` — fresh in-character utterance (UI compose
+# button).
+# ``/profiles/{id}/respond`` — in-character reply to user text, for
+# conversational voice loops (dictation → respond → TTS). Optional
+# ``context`` grounds the reply in reference material.
+# Rewrite happens inside ``/generate`` (and ``/speak``) when
+# ``personality=true``.
 
 
 @router.post(
@@ -385,6 +387,39 @@ async def compose_in_character(
         raise HTTPException(status_code=404, detail="Profile not found")
     try:
         result = await personality.compose_as_profile(profile.personality)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    return models.PersonalityTextResponse(
+        text=result.text, model_size=result.model_size
+    )
+
+
+@router.post(
+    "/profiles/{profile_id}/respond",
+    response_model=models.PersonalityTextResponse,
+)
+async def respond_in_character(
+    profile_id: str,
+    request: models.PersonalityRespondRequest,
+    db: Session = Depends(get_db),
+):
+    """Reply to the user's text as the profile's character.
+
+    Pairs with the dictation pipeline: transcribe the mic with Whisper,
+    POST the text here, feed the response back into ``/speak`` with the
+    same profile to close the loop in a cloned voice. Pass ``context``
+    to ground the reply in a knowledge-base entry or prior turn.
+    """
+    profile = db.query(DBVoiceProfile).filter_by(id=profile_id).first()
+    if not profile:
+        raise HTTPException(status_code=404, detail="Profile not found")
+    try:
+        result = await personality.respond_as_profile(
+            profile.personality,
+            user_text=request.text,
+            context=request.context,
+            model_size=request.model_size,
+        )
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
     return models.PersonalityTextResponse(

@@ -131,6 +131,20 @@ class ApiClient {
     });
   }
 
+  // Respond replies to user text in-character. Pair with dictation
+  // (transcribe → respond → speak) for a conversational voice loop.
+  // `context` is optional reference material to ground the reply.
+  async respondWithPersonality(
+    profileId: string,
+    text: string,
+    context?: string,
+  ): Promise<PersonalityTextResponse> {
+    return this.request<PersonalityTextResponse>(`/profiles/${profileId}/respond`, {
+      method: 'POST',
+      body: JSON.stringify({ text, ...(context ? { context } : {}) }),
+    });
+  }
+
   async addProfileSample(
     profileId: string,
     file: File,
