@@ -61,6 +61,14 @@ interface UIStore {
   // Theme
   theme: Theme;
   setTheme: (theme: Theme) => void;
+
+  // Onboarding companion — a small dismissible guide shown on first run
+  // that walks a new user through model download, first profile, first
+  // generation, and enabling the MCP server for agents.
+  onboardingDismissed: boolean;
+  setOnboardingDismissed: (dismissed: boolean) => void;
+  onboardingVisible: boolean;
+  setOnboardingVisible: (visible: boolean) => void;
 }
 
 export const useUIStore = create<UIStore>()(
@@ -94,12 +102,18 @@ export const useUIStore = create<UIStore>()(
         set({ theme });
         applyTheme(theme);
       },
+
+      onboardingDismissed: false,
+      setOnboardingDismissed: (dismissed) => set({ onboardingDismissed: dismissed }),
+      onboardingVisible: true,
+      setOnboardingVisible: (visible) => set({ onboardingVisible: visible }),
     }),
     {
       name: 'voicebox-ui',
       partialize: (state) => ({
         selectedProfileId: state.selectedProfileId,
         theme: state.theme,
+        onboardingDismissed: state.onboardingDismissed,
       }),
       onRehydrateStorage: () => (state) => {
         if (state) applyTheme(state.theme);

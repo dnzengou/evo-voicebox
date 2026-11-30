@@ -172,6 +172,15 @@ export function useGenerationForm(options: UseGenerationFormOptions = {}) {
         engine: data.engine,
         personality: data.personality,
       });
+      // Mark the "generate once" onboarding step as complete. Written
+      // directly to localStorage so the companion picks it up without
+      // another store round-trip or query invalidation.
+      try {
+        localStorage.setItem('voicebox:onboarding:generated', '1');
+      } catch {
+        // localStorage can throw in private mode; onboarding tick is
+        // nice-to-have, never required.
+      }
       options.onSuccess?.(result.id);
     } catch (error) {
       toast({

@@ -1,7 +1,7 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useMatchRoute } from '@tanstack/react-router';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Dices, Loader2, SlidersHorizontal, Sparkles, Wand2 } from 'lucide-react';
+import { Dices, Loader2, MessageCircleReply, SlidersHorizontal, Sparkles, Wand2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
@@ -64,6 +64,24 @@ export function FloatingGenerateBox({
       toast({
         title: t('generation.compose.failedTitle'),
         description: err.message || t('generation.compose.failedDescription'),
+        variant: 'destructive',
+      });
+    },
+  });
+
+  // Respond — produces an in-character reply to whatever is in the
+  // textarea right now. Pairs with dictation: speak → transcribe into
+  // the textarea → Respond → speak the reply. Different from Compose
+  // (fresh, no input) and the Persona toggle (restates, doesn't reply).
+  const respondMutation = useMutation({
+    mutationFn: async (text: string) => {
+      if (!selectedProfileId) throw new Error('No profile selected');
+      return apiClient.respondWithPersonality(selectedProfileId, text);
+    },
+    onError: (err: Error) => {
+      toast({
+        title: t('generation.respond.failedTitle'),
+        description: err.message || t('generation.respond.failedDescription'),
         variant: 'destructive',
       });
     },
@@ -383,6 +401,52 @@ export function FloatingGenerateBox({
                         </Button>
                         <span className="pointer-events-none absolute bottom-full left-1/2 -translate-x-1/2 mb-2 whitespace-nowrap rounded-md bg-popover px-3 py-1.5 text-xs text-popover-foreground border border-border opacity-0 transition-opacity group-hover:opacity-100 z-[9999]">
                           {t('generation.compose.tooltip')}
+                        </span>
+                      </div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+
+                {/* Respond — replies in-character to whatever is in the
+                    textarea. Closes the dictation → respond → speak loop. */}
+                <AnimatePresence>
+                  {selectedProfile?.personality?.trim() && (
+                    <motion.div
+                      initial={{ opacity: 0, scale: 0.8 }}
+                      animate={{ opacity: 1, scale: 1 }}
+                      exit={{ opacity: 0, scale: 0.8 }}
+                      transition={{ duration: 0.2 }}
+                    >
+                      <div className="group relative">
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon"
+                          disabled={respondMutation.isPending || !selectedProfileId}
+                          onClick={async () => {
+                            const current = (form.getValues('text') || '').trim();
+                            if (!current) {
+                              toast({
+                                title: t('generation.respond.emptyTitle'),
+                                description: t('generation.respond.emptyDescription'),
+                              });
+                              return;
+                            }
+                            const result = await respondMutation.mutateAsync(current);
+                            form.setValue('text', result.text, { shouldDirty: true });
+                            setIsExpanded(true);
+                          }}
+                          className="h-10 w-10 rounded-full bg-card border border-border hover:bg-background/50 transition-all duration-200"
+                          aria-label={t('generation.respond.ariaLabel')}
+                        >
+                          {respondMutation.isPending ? (
+                            <Loader2 className="h-4 w-4 animate-spin" />
+                          ) : (
+                            <MessageCircleReply className="h-4 w-4" />
+                          )}
+                        </Button>
+                        <span className="pointer-events-none absolute bottom-full left-1/2 -translate-x-1/2 mb-2 whitespace-nowrap rounded-md bg-popover px-3 py-1.5 text-xs text-popover-foreground border border-border opacity-0 transition-opacity group-hover:opacity-100 z-[9999]">
+                          {t('generation.respond.tooltip')}
                         </span>
                       </div>
                     </motion.div>

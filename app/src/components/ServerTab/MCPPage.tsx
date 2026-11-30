@@ -1,5 +1,5 @@
 import { Check, Copy, Plug, Trash2, Waypoints } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import {
@@ -51,6 +51,18 @@ export function MCPPage() {
   const [newLabel, setNewLabel] = useState('');
   const [newProfileId, setNewProfileId] = useState('');
   const [adding, setAdding] = useState(false);
+
+  // Mark the "enable MCP" onboarding step done when the user has
+  // actually looked at the MCP page — it's the only MCP-facing surface
+  // in the app, and arriving here means the user has seen the install
+  // snippets they would need.
+  useEffect(() => {
+    try {
+      localStorage.setItem('voicebox:onboarding:mcp', '1');
+    } catch {
+      // private mode — fine, companion will stay honest.
+    }
+  }, []);
 
   const handleAdd = async () => {
     if (!newClientId.trim()) return;

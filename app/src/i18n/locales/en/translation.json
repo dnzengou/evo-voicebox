@@ -713,6 +713,39 @@
       "failedTitle": "Compose failed",
       "failedDescription": "Could not generate text from this personality."
     },
+    "respond": {
+      "tooltip": "Respond in character",
+      "ariaLabel": "Reply to the text as the character",
+      "emptyTitle": "Nothing to respond to",
+      "emptyDescription": "Type or dictate something first, then press Respond.",
+      "failedTitle": "Respond failed",
+      "failedDescription": "Could not generate a reply from this personality."
+    },
+    "onboarding": {
+      "title": "Get started with Voicebox",
+      "subtitle": "Four short steps to go from install to speaking in your own voice.",
+      "progress": "{{done}} of {{total}} done",
+      "skip": "Skip for now",
+      "dismiss": "Dismiss onboarding",
+      "steps": {
+        "model": {
+          "title": "Download your first TTS engine",
+          "description": "Pick an engine on the Models tab — Kokoro is the fastest start."
+        },
+        "profile": {
+          "title": "Create your first voice profile",
+          "description": "Record a 5-second sample or upload one on the Voices tab."
+        },
+        "generate": {
+          "title": "Generate speech from your voice",
+          "description": "Type a line, hit Generate — or try Compose and Respond."
+        },
+        "mcp": {
+          "title": "Let AI agents speak with your voice",
+          "description": "Flip the MCP server on in Settings to use voicebox.speak from Claude Code or Cursor."
+        }
+      }
+    },
     "persona": {
       "tooltipActive": "Speaking in character",
       "tooltipInactive": "Speak in character",
