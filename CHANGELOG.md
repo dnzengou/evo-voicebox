@@ -9,6 +9,7 @@
 
 ### Dictation and agents
 
+- **The MCP stdio shim keeps non-ASCII text intact on Windows.** `voicebox-mcp` read and wrote JSON-RPC through the Windows ANSI code page, so `ação` sent by a stdio MCP client was stored and spoken as `aÃ§Ã£o`. The shim now switches stdin and stdout to UTF-8 before it reads the first message; the PyInstaller build ignores `PYTHONUTF8`, so this had to happen in code. — @Ha1baraA11 ([#1223](https://github.com/jamiepine/voicebox/pull/1223); fixes [#1221](https://github.com/jamiepine/voicebox/issues/1221))
 - **The Claude Code command in Settings → MCP works.** `claude mcp add` takes the server URL as a positional argument and rejects `--url`, so the copied command failed with `unknown option '--url'`. The Settings → MCP snippet, the README, the MCP server README and the MCP setup guide now use `claude mcp add --transport http voicebox <url> --header "X-Voicebox-Client-Id: claude-code"`. — @David-the-happy-piglet ([#1246](https://github.com/jamiepine/voicebox/pull/1246); fixes [#1236](https://github.com/jamiepine/voicebox/issues/1236))
 
 ### Linux
