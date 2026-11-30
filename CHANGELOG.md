@@ -7,6 +7,10 @@
 
 ## [Unreleased]
 
+### Dictation and agents
+
+- **The Claude Code command in Settings → MCP works.** `claude mcp add` takes the server URL as a positional argument and rejects `--url`, so the copied command failed with `unknown option '--url'`. The Settings → MCP snippet, the README, the MCP server README and the MCP setup guide now use `claude mcp add --transport http voicebox <url> --header "X-Voicebox-Client-Id: claude-code"`. — @David-the-happy-piglet ([#1246](https://github.com/jamiepine/voicebox/pull/1246); fixes [#1236](https://github.com/jamiepine/voicebox/issues/1236))
+
 ### Linux
 
 - **ROCm setup works on Linux AMD systems.** Docker ROCm builds now keep PyTorch
